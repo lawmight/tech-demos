@@ -50,7 +50,7 @@ The first failure is fixing what emulation shows you. The second is reaching for
 
 ### Hover stuck after tap
 
-Touch has no hover. The browser fakes one and leaves it applied until the next tap. The checker rejects any `:hover` rule outside `@media (hover: hover) and (pointer: fine)`. Both conditions matter. `(hover: hover)` means the primary input can hover. `(pointer: fine)` means it is a precise pointer, so a stylus or a device that merely claims hover does not count. In Tailwind v4 the `hover:` variant already compiles to `(hover: hover)`. In v3 set `future.hoverOnlyWhenSupported`.
+Touch has no hover. The browser fakes one and leaves it applied until the next tap. The checker rejects any `:hover` rule outside `@media (hover: hover) and (pointer: fine)`. Both conditions matter. `(hover: hover)` means the primary input can hover. `(pointer: fine)` means it is a precise pointer, so a stylus or a device that merely claims hover does not count. In Tailwind v4 the `hover:` variant compiles to `(hover: hover)` only. That is not enough. Write the rule in CSS inside both conditions, or add a variant that also requires `(pointer: fine)`. In v3 set `future.hoverOnlyWhenSupported`, and still add the fine-pointer condition.
 
 Press feedback for touch is `:active`, which fires for every pointer.
 

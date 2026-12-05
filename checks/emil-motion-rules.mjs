@@ -117,6 +117,7 @@ function stripComments(source) {
 	let out = "";
 	let i = 0;
 	let quote = null;
+	let paren = 0;
 	while (i < source.length) {
 		const c = source[i];
 		const next = source[i + 1];
@@ -147,13 +148,15 @@ function stripComments(source) {
 			i = stop;
 			continue;
 		}
-		if (c === "/" && next === "/") {
+		if (c === "/" && next === "/" && paren === 0) {
 			while (i < source.length && source[i] !== "\n") {
 				out += " ";
 				i += 1;
 			}
 			continue;
 		}
+		if (c === "(") paren += 1;
+		else if (c === ")" && paren > 0) paren -= 1;
 		out += c;
 		i += 1;
 	}
@@ -395,7 +398,7 @@ function declarationAllowsLayout(raw, start, end) {
 }
 
 function flagEasingToken(token, findings, line) {
-	const name = token.toLowerCase();
+	const name = token.toLowerCase().replace(/,$/, "");
 	if (name === "ease-in") {
 		push(findings, "no-ease-in", line, token);
 		return;
@@ -485,22 +488,30 @@ function inspectAnimation(body, findings, line) {
 		const valueStart = match.index + match[0].length;
 		let end = valueStart;
 		while (end < body.length && body[end] !== ";" && body[end] !== "}") end += 1;
-		const tokens = body.slice(valueStart, end).trim().split(/\s+/);
-		for (const token of tokens) flagEasingToken(token, findings, line);
+		for (const part of splitCommas(body.slice(valueStart, end))) {
+			for (const token of part.trim().split(/\s+/).filter(Boolean)) {
+				flagEasingToken(token, findings, line);
+			}
+		}
 		match = re.exec(body);
 	}
 }
 
+function selectorSubject(piece) {
+	const compounds = piece.trim().split(/\s*[>+~]\s*|\s+/).filter(Boolean);
+	return compounds[compounds.length - 1] ?? "";
+}
+
 function selectorSetsControlFont(selector) {
 	return selector.split(",").some((part) => {
-		const piece = part.trim();
-		if (piece.includes("::")) return false;
-		return /(^|[^\w.-])(input|textarea|select)(?![\w-])/i.test(piece);
+		const subject = selectorSubject(part);
+		if (subject.includes("::")) return false;
+		return /^(input|textarea|select)(?![\w-])/i.test(subject);
 	});
 }
 
 function selectorHasBody(selector) {
-	return /(^|[\s,])body(?=[\s,:.#[]|$)/.test(selector);
+	return selector.split(",").some((part) => /^body(?![\w-])/i.test(selectorSubject(part)));
 }
 
 function ruleMovesTransform(body) {
@@ -539,7 +550,9 @@ function scanStylesheet(filename, raw, findings, options) {
 			if (/@media\b/i.test(prelude)) {
 				stack.push({
 					kind: "media",
-					hoverOk: /hover\s*:\s*hover/i.test(prelude) && /pointer\s*:\s*fine/i.test(prelude),
+					hoverOk: splitCommas(prelude).every(
+						(query) => /hover\s*:\s*hover/i.test(query) && /pointer\s*:\s*fine/i.test(query),
+					),
 				});
 			} else if (/@keyframes\b/i.test(prelude)) {
 				stack.push({ kind: "keyframes", bodyStart: i + 1 });
@@ -627,7 +640,8 @@ function extractStyleBlocks(raw) {
 	const re = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
 	let match = re.exec(raw);
 	while (match) {
-		blocks.push(match[1]);
+		const contentStart = match.index + match[0].indexOf(">") + 1;
+		blocks.push({ css: match[1], line: lineAt(raw, contentStart) });
 		match = re.exec(raw);
 	}
 	return blocks;
@@ -663,7 +677,11 @@ export function lintText(filename, source, options = {}) {
 	if (STYLE_EXTS.has(ext)) scanStylesheet(filename, source, findings, options);
 	else if (ext === ".html" || ext === ".vue" || ext === ".svelte") {
 		for (const block of extractStyleBlocks(source)) {
-			scanStylesheet(filename, block, findings, options);
+			const before = findings.length;
+			scanStylesheet(filename, block.css, findings, options);
+			for (let i = before; i < findings.length; i++) {
+				findings[i].line += block.line - 1;
+			}
 		}
 	}
 	return findings;

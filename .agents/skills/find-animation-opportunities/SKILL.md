@@ -59,8 +59,8 @@ One row per survivor, highest leverage first.
 
 | # | Location | Today | Purpose | Frequency | Suggested motion |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `Toast.tsx:41` | New toasts appear instantly | Preventing a jarring change | Occasional | Toast recipe, same edge in and out |
-| 2 | `Button.tsx:18` | No press feedback | Feedback | Tens a day | Button recipe, kept subtle for the frequency |
+| 1 | `Toast.tsx:41` | New toasts appear instantly | Preventing a jarring change | Occasional | Toast recipe. Opacity and `translateY(100%)`, ease-out curve, 200 to 300ms. Same edge out. Reduced motion keeps the fade and drops the travel. |
+| 2 | `Button.tsx:18` | No press feedback | Feedback | Tens a day | Button recipe. `transform` to `scale(0.97)`, ease-out curve, 160ms. No hover gate. Reduced motion keeps opacity only. |
 
 Every suggested-motion cell names the properties, the curve, and the duration from the standards, plus the one detail specific to this surface. When it moves on hover, name the hover gate. When it moves at all, say how reduced motion softens it.
 

@@ -25,6 +25,7 @@ Run `node checks/emil-motion-rules.mjs` from the repo root. It lints `apps/` and
 
 ## What the checker cannot see
 
+- A `style={{ transition: "all 200ms" }}` object. Inline style objects are reviewed by hand.
 - Motion on a keyboard shortcut, a command palette, or anything used 100 or more times a day.
 - A purpose you cannot name from the standards list.
 - Symmetric timing on a press the user is deciding, such as hold-to-confirm.

@@ -187,6 +187,29 @@ test("a fence finding uses the markdown line", () => {
 	assert.equal(findings[0]?.line, 4);
 });
 
+test("subjects, urls, and media lists", () => {
+	assert.ok(
+		css(".a { background: url(https://example.test/a.png); transition: all 200ms; }").includes(
+			"no-transition-all",
+		),
+	);
+	assert.ok(
+		css("@media (hover: hover), (pointer: fine) { .a:hover { color: red; } }").includes(
+			"ungated-hover",
+		),
+	);
+	assert.ok(
+		css(".a { animation: fade 160ms ease-in, pulse 160ms linear; }").includes("no-ease-in"),
+	);
+	assert.deepEqual(css("body button { user-select: none; }"), []);
+	assert.deepEqual(css("body { user-select: none; }"), ["no-user-select-body"]);
+	assert.deepEqual(css("input + label { font-size: 14px; }"), []);
+	assert.deepEqual(css("label input { font-size: 14px; }"), ["input-font-size"]);
+	const html = "<div></div>\n<style>\n.a { transition: all 200ms; }\n</style>";
+	const hit = lintText("a.html", html).find((finding) => finding.rule === "no-transition-all");
+	assert.equal(hit?.line, 3);
+});
+
 test("comments do not hide a ban or create one", () => {
 	assert.deepEqual(
 		rules("a.css", ".a { transition: transform 160ms linear; } /* prefers-reduced-motion */"),
