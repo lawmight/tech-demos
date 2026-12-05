@@ -71,7 +71,7 @@ iOS Safari and Android Chrome paint a highlight on tapped controls. Set `-webkit
 
 ### Input zoom
 
-iOS zooms in when a focused input is under 16px, and it does not zoom back out on blur. That is why people lock `maximum-scale`. Fix the font size instead. If desktop inputs are smaller, raise them inside `@media (pointer: coarse)`.
+iOS zooms in when a focused input is under 16px, and it does not zoom back out on blur. That is why people lock `maximum-scale`. Fix the font size instead. Keep `input`, `textarea`, and `select` at 16px or larger. The checker enforces that px size.
 
 Set the keyboard to match the field. `inputmode="numeric"` or `"decimal"`, `type="email"` or `"tel"`, `autocapitalize="none"` and `autocorrect="off"` on codes, `enterkeyhint` so the return key says what it does.
 
@@ -125,7 +125,7 @@ A long-press on a button should not select the label or open the copy callout. S
 
 ### Status bar
 
-One `theme-color` paints the wrong bar in the other scheme. The checker rejects a `theme-color` that has no `prefers-color-scheme`.
+One `theme-color` paints the wrong bar in the other scheme. The checker requires a light meta and a dark meta, and each tag's `media` has to name `prefers-color-scheme`. A `prefers-color-scheme` rule somewhere else in the file does not count.
 
 ```html
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />

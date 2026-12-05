@@ -21,7 +21,7 @@ Review motion. Do not write features or review unrelated code.
 
 Default to flagging. A transition can run and still be a regression. Sluggish easing, the wrong origin, firing too often, and dropped frames all count.
 
-Run `checks/emil-motion-rules.mjs` on the diff. Any finding is a review finding. Then apply [STANDARDS.md](STANDARDS.md) for frequency, purpose, duration band, cohesion, and asymmetric timing.
+Run `node checks/emil-motion-rules.mjs` from the repo root. It lints `apps/` and the pack's code fences, not the diff. Review changed motion outside `apps/` by hand. Any checker finding is a review finding. Then apply [STANDARDS.md](STANDARDS.md) for frequency, purpose, duration band, cohesion, and asymmetric timing.
 
 ## What the checker cannot see
 

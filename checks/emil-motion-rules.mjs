@@ -52,15 +52,36 @@ const LAYOUT_PROPS = new Set([
 	"padding-left",
 	"padding-block",
 	"padding-inline",
+	"padding-block-start",
+	"padding-block-end",
+	"padding-inline-start",
+	"padding-inline-end",
+	"margin-block-start",
+	"margin-block-end",
+	"margin-inline-start",
+	"margin-inline-end",
 	"top",
 	"left",
 	"right",
 	"bottom",
 	"inset",
+	"inset-block",
+	"inset-inline",
+	"inset-block-start",
+	"inset-block-end",
+	"inset-inline-start",
+	"inset-inline-end",
+	"block-size",
+	"inline-size",
+	"min-block-size",
+	"max-block-size",
+	"min-inline-size",
+	"max-inline-size",
 ]);
 
 const WEAK_EASING = new Set(["ease-out", "ease-in-out"]);
-const TIME = /^-?[0-9.]+m?s$/;
+const TIME = /^-?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?m?s$/i;
+const NUM = String.raw`-?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?`;
 const MOTION_PROPS = [
 	"animate",
 	"initial",
@@ -167,15 +188,17 @@ function splitCommas(value) {
 }
 
 function isTimingToken(token) {
+	const name = token.toLowerCase();
 	return (
-		token === "ease" ||
-		token === "linear" ||
-		token === "ease-in" ||
-		WEAK_EASING.has(token) ||
-		token === "step-start" ||
-		token === "step-end" ||
-		token.startsWith("cubic-bezier(") ||
-		token.startsWith("steps(")
+		name === "ease" ||
+		name === "linear" ||
+		name === "ease-in" ||
+		WEAK_EASING.has(name) ||
+		name === "step-start" ||
+		name === "step-end" ||
+		name.startsWith("cubic-bezier(") ||
+		name.startsWith("steps(") ||
+		name.startsWith("var(")
 	);
 }
 
@@ -183,9 +206,11 @@ function push(findings, rule, line, detail) {
 	findings.push({ rule, line, detail });
 }
 
-function scanBeziers(text, findings) {
-	const re =
-		/cubic-bezier\(\s*(-?[0-9.]+)\s*,\s*(-?[0-9.]+)\s*,\s*(-?[0-9.]+)\s*,\s*(-?[0-9.]+)\s*\)/g;
+function bezierNumbers(text, findings) {
+	const re = new RegExp(
+		String.raw`cubic-bezier\(\s*(${NUM})\s*,\s*(${NUM})\s*,\s*(${NUM})\s*,\s*(${NUM})\s*\)`,
+		"gi",
+	);
 	let match = re.exec(text);
 	while (match) {
 		const nums = match.slice(1, 5).map(Number);
@@ -194,17 +219,38 @@ function scanBeziers(text, findings) {
 		}
 		match = re.exec(text);
 	}
+	const ease = new RegExp(
+		String.raw`\bease\s*:\s*\[\s*(${NUM})\s*,\s*(${NUM})\s*,\s*(${NUM})\s*,\s*(${NUM})\s*\]`,
+		"g",
+	);
+	match = ease.exec(text);
+	while (match) {
+		const nums = match.slice(1, 5).map(Number);
+		if (nums.some((n) => Number.isNaN(n)) || !curveAllowed(nums)) {
+			push(findings, "off-list-bezier", lineAt(text, match.index), match[0]);
+		}
+		match = ease.exec(text);
+	}
 }
 
 function scanScale(text, findings) {
-	const re = /scale(?:3d|X|Y)?\(\s*([^)]*)\)/g;
+	const re = /(?<![-\w])scale(?:3d|x|y)?\(\s*([^)]*)\)/gi;
 	let match = re.exec(text);
 	while (match) {
-		const nums = [...match[1].matchAll(/-?[0-9.]+/g)].map((part) => Number(part[0]));
+		const nums = [...match[1].matchAll(new RegExp(NUM, "gi"))].map((part) => Number(part[0]));
 		if (nums.some((n) => !Number.isNaN(n) && isZero(n))) {
 			push(findings, "no-scale-zero", lineAt(text, match.index), match[0]);
 		}
 		match = re.exec(text);
+	}
+	const prop = new RegExp(String.raw`(?<![-\w])scale\s*:\s*([^;}{]+)`, "gi");
+	match = prop.exec(text);
+	while (match) {
+		const nums = [...match[1].matchAll(new RegExp(NUM, "gi"))].map((part) => Number(part[0]));
+		if (nums.some((n) => !Number.isNaN(n) && isZero(n))) {
+			push(findings, "no-scale-zero", lineAt(text, match.index), match[0].trim());
+		}
+		match = prop.exec(text);
 	}
 }
 
@@ -242,17 +288,24 @@ function scanBounce(text, findings) {
 }
 
 function scanBlur(text, findings) {
-	const re = /blur\(\s*([0-9.]+)px\s*\)/g;
-	let match = re.exec(text);
-	while (match) {
-		if (Number(match[1]) > LIMITS.blurMaxPx) {
-			push(findings, "blur-cap", lineAt(text, match.index), match[0]);
+	const forms = [/blur\(\s*([0-9.]+)px\s*\)/gi, /blur-\[([0-9.]+)px\]/gi];
+	for (const re of forms) {
+		let match = re.exec(text);
+		while (match) {
+			if (Number(match[1]) > LIMITS.blurMaxPx) {
+				push(findings, "blur-cap", lineAt(text, match.index), match[0]);
+			}
+			match = re.exec(text);
 		}
-		match = re.exec(text);
 	}
 }
 
-function scanTailwindTransition(text, findings) {
+function lineHasAllow(raw, index) {
+	const line = raw.split("\n")[lineAt(raw, index) - 1] ?? "";
+	return line.includes("emil-allow-layout");
+}
+
+function scanTailwindTransition(text, raw, findings) {
 	if (/(?:^|[^\w-])transition-all(?:[^\w-]|$)/.test(text)) {
 		const index = text.search(/(?:^|[^\w-])transition-all(?:[^\w-]|$)/);
 		push(findings, "no-transition-all", lineAt(text, index), "transition-all");
@@ -260,11 +313,12 @@ function scanTailwindTransition(text, findings) {
 	const re = /transition-\[([^\]]+)\]/g;
 	let match = re.exec(text);
 	while (match) {
-		const props = match[1].split(",").map((part) => part.trim());
+		const allowed = lineHasAllow(raw, match.index);
+		const props = match[1].split(",").map((part) => part.trim().toLowerCase());
 		for (const prop of props) {
 			if (prop === "all") {
 				push(findings, "no-transition-all", lineAt(text, match.index), match[0]);
-			} else if (LAYOUT_PROPS.has(prop)) {
+			} else if (LAYOUT_PROPS.has(prop) && !allowed) {
 				push(findings, "no-layout-transition", lineAt(text, match.index), match[0]);
 			}
 		}
@@ -341,22 +395,48 @@ function declarationAllowsLayout(raw, start, end) {
 }
 
 function flagEasingToken(token, findings, line) {
-	if (token === "ease-in") {
+	const name = token.toLowerCase();
+	if (name === "ease-in") {
 		push(findings, "no-ease-in", line, token);
 		return;
 	}
-	if (WEAK_EASING.has(token)) push(findings, "no-weak-easing", line, token);
+	if (WEAK_EASING.has(name)) push(findings, "no-weak-easing", line, token);
+}
+
+function transitionProperty(tokens) {
+	const idents = [];
+	for (const token of tokens) {
+		const name = token.toLowerCase();
+		if (name === "none" || TIME.test(name) || isTimingToken(name)) continue;
+		idents.push(name);
+	}
+	return idents[0] ?? null;
 }
 
 function inspectTransition(body, bodyStart, raw, findings) {
-	const re = /(?:transition-property|transition)\s*:/g;
+	const re = /(?<![-\w])(?:transition-timing-function|transition-property|transition)\s*:/gi;
 	let match = re.exec(body);
 	while (match) {
 		const valueStart = match.index + match[0].length;
 		let depth = 0;
+		let quote = null;
 		let end = valueStart;
 		while (end < body.length) {
 			const c = body[end];
+			if (quote) {
+				if (c === "\\") {
+					end += 2;
+					continue;
+				}
+				if (c === quote) quote = null;
+				end += 1;
+				continue;
+			}
+			if (c === '"' || c === "'") {
+				quote = c;
+				end += 1;
+				continue;
+			}
 			if (c === "(") depth += 1;
 			else if (c === ")") depth -= 1;
 			else if (depth === 0 && (c === ";" || c === "}")) break;
@@ -367,12 +447,16 @@ function inspectTransition(body, bodyStart, raw, findings) {
 		const absEnd = bodyStart + end;
 		const line = lineAt(raw, absStart);
 		const allowed = declarationAllowsLayout(raw, absStart, absEnd);
-		const propertyDecl = match[0].startsWith("transition-property");
-		if (propertyDecl) {
+		const keyword = match[0].replace(/\s*:$/, "").toLowerCase();
+		if (keyword === "transition-timing-function") {
+			for (const token of value.trim().split(/\s+/).filter(Boolean)) {
+				flagEasingToken(token, findings, line);
+			}
+		} else if (keyword === "transition-property") {
 			for (const part of splitCommas(value)) {
-				const prop = part.trim().split(/\s+/)[0];
+				const prop = part.trim().split(/\s+/)[0]?.toLowerCase();
 				if (prop === "all") push(findings, "no-transition-all", line, "transition-property: all");
-				else if (LAYOUT_PROPS.has(prop) && !allowed) {
+				else if (prop && LAYOUT_PROPS.has(prop) && !allowed) {
 					push(findings, "no-layout-transition", line, prop);
 				}
 			}
@@ -380,11 +464,12 @@ function inspectTransition(body, bodyStart, raw, findings) {
 			for (const part of splitCommas(value)) {
 				const tokens = part.trim().split(/\s+/).filter(Boolean);
 				if (tokens.length === 0) continue;
-				const first = tokens[0];
-				const unnamed = first === "all" || TIME.test(first) || isTimingToken(first);
-				if (unnamed) push(findings, "no-transition-all", line, part.trim());
-				else if (LAYOUT_PROPS.has(first) && !allowed) {
-					push(findings, "no-layout-transition", line, first);
+				const prop = transitionProperty(tokens);
+				const namesSomething = tokens.some((token) => token.toLowerCase() !== "none");
+				if ((prop === null && namesSomething) || prop === "all") {
+					push(findings, "no-transition-all", line, part.trim());
+				} else if (prop && LAYOUT_PROPS.has(prop) && !allowed) {
+					push(findings, "no-layout-transition", line, prop);
 				}
 				for (const token of tokens) flagEasingToken(token, findings, line);
 			}
@@ -394,7 +479,7 @@ function inspectTransition(body, bodyStart, raw, findings) {
 }
 
 function inspectAnimation(body, findings, line) {
-	const re = /(?:animation-timing-function|animation)\s*:/g;
+	const re = /(?<![-\w])(?:animation-timing-function|animation)\s*:/gi;
 	let match = re.exec(body);
 	while (match) {
 		const valueStart = match.index + match[0].length;
@@ -406,8 +491,12 @@ function inspectAnimation(body, findings, line) {
 	}
 }
 
-function selectorHasControl(selector) {
-	return /(^|[^\w.-])(input|textarea|select)(?![\w-])/.test(selector);
+function selectorSetsControlFont(selector) {
+	return selector.split(",").some((part) => {
+		const piece = part.trim();
+		if (piece.includes("::")) return false;
+		return /(^|[^\w.-])(input|textarea|select)(?![\w-])/i.test(piece);
+	});
 }
 
 function selectorHasBody(selector) {
@@ -415,7 +504,7 @@ function selectorHasBody(selector) {
 }
 
 function ruleMovesTransform(body) {
-	return /(?:transition-property|transition)\s*:[^;]*\btransform\b/.test(body);
+	return /(?<![-\w])(?:transition-property|transition)\s*:[^;]*\btransform\b/i.test(body);
 }
 
 function scanStylesheet(filename, raw, findings, options) {
@@ -423,6 +512,7 @@ function scanStylesheet(filename, raw, findings, options) {
 	const stack = [];
 	let preludeStart = 0;
 	let moves = false;
+	let quote = null;
 
 	function hoverGated() {
 		return stack.some((frame) => frame.kind === "media" && frame.hoverOk);
@@ -430,16 +520,28 @@ function scanStylesheet(filename, raw, findings, options) {
 
 	for (let i = 0; i < css.length; i++) {
 		const c = css[i];
+		if (quote) {
+			if (c === "\\") {
+				i += 1;
+				continue;
+			}
+			if (c === quote) quote = null;
+			continue;
+		}
+		if (c === '"' || c === "'") {
+			quote = c;
+			continue;
+		}
 		if (c !== "{" && c !== "}") continue;
 		if (c === "{") {
 			const prelude = css.slice(preludeStart, i);
 			const line = lineAt(css, preludeStart);
-			if (/@media\b/.test(prelude)) {
+			if (/@media\b/i.test(prelude)) {
 				stack.push({
 					kind: "media",
-					hoverOk: prelude.includes("hover: hover") && prelude.includes("pointer: fine"),
+					hoverOk: /hover\s*:\s*hover/i.test(prelude) && /pointer\s*:\s*fine/i.test(prelude),
 				});
-			} else if (/@keyframes\b/.test(prelude)) {
+			} else if (/@keyframes\b/i.test(prelude)) {
 				stack.push({ kind: "keyframes", bodyStart: i + 1 });
 			} else if (/^\s*@/.test(prelude)) {
 				stack.push({ kind: "other" });
@@ -460,21 +562,21 @@ function scanStylesheet(filename, raw, findings, options) {
 			continue;
 		}
 		const body = css.slice(frame.bodyStart ?? preludeStart, i);
-		if (frame.kind === "keyframes" && /\btransform\s*:/.test(body)) moves = true;
+		if (frame.kind === "keyframes" && /\btransform\s*:/i.test(body)) moves = true;
 		if (frame.kind === "rule") {
-			if (frame.selector.includes(":hover") && !hoverGated()) {
+			if (frame.selector.toLowerCase().includes(":hover") && !hoverGated()) {
 				push(findings, "ungated-hover", frame.line, frame.selector);
 			}
 			inspectTransition(body, frame.bodyStart, raw, findings);
 			inspectAnimation(body, findings, frame.line);
 			if (ruleMovesTransform(body)) moves = true;
-			if (selectorHasControl(frame.selector)) {
-				const font = body.match(/font-size\s*:\s*([0-9.]+)px/);
+			if (selectorSetsControlFont(frame.selector)) {
+				const font = body.match(/font-size\s*:\s*([0-9.]+)px/i);
 				if (font && Number(font[1]) < LIMITS.inputFontMinPx) {
 					push(findings, "input-font-size", frame.line, font[0]);
 				}
 			}
-			if (selectorHasBody(frame.selector) && /user-select\s*:\s*none/.test(body)) {
+			if (selectorHasBody(frame.selector) && /user-select\s*:\s*none/i.test(body)) {
 				push(findings, "no-user-select-body", frame.line, "user-select: none");
 			}
 		}
@@ -490,6 +592,34 @@ function scanStylesheet(filename, raw, findings, options) {
 		);
 	}
 	return findings;
+}
+
+function scanThemeColor(text, findings) {
+	const tags = [...text.matchAll(/<meta\b[^>]*>/gi)].filter((match) => /theme-color/i.test(match[0]));
+	if (tags.length === 0) return;
+	const schemes = new Set();
+	for (const match of tags) {
+		const media = match[0].match(/\bmedia\s*=\s*["']([^"']*)["']/i);
+		const scheme = media?.[1].match(/prefers-color-scheme\s*:\s*(dark|light)/i);
+		if (!scheme) {
+			push(
+				findings,
+				"theme-color-schemes",
+				lineAt(text, match.index),
+				"theme-color without prefers-color-scheme",
+			);
+			continue;
+		}
+		schemes.add(scheme[1].toLowerCase());
+	}
+	if (schemes.size > 0 && (!schemes.has("light") || !schemes.has("dark"))) {
+		push(
+			findings,
+			"theme-color-schemes",
+			lineAt(text, tags[0].index),
+			"theme-color needs both light and dark",
+		);
+	}
 }
 
 function extractStyleBlocks(raw) {
@@ -513,12 +643,12 @@ export function lintText(filename, source, options = {}) {
 	const findings = [];
 	const stripped = stripComments(source);
 	const ext = extname(filename);
-	scanBeziers(stripped, findings);
+	bezierNumbers(stripped, findings);
 	scanScale(stripped, findings);
 	scanZoomLock(stripped, findings);
 	scanBounce(stripped, findings);
 	scanBlur(stripped, findings);
-	scanTailwindTransition(stripped, findings);
+	scanTailwindTransition(stripped, source, findings);
 	scanMotionShorthand(stripped, findings);
 	scanQuotedEasing(stripped, findings);
 	if (stripped.includes("dangerouslySetInnerHTML")) {
@@ -529,14 +659,7 @@ export function lintText(filename, source, options = {}) {
 			"dangerouslySetInnerHTML",
 		);
 	}
-	if (/theme-color/i.test(stripped) && !/prefers-color-scheme/i.test(stripped)) {
-		push(
-			findings,
-			"theme-color-schemes",
-			lineAt(stripped, stripped.search(/theme-color/i)),
-			"theme-color without prefers-color-scheme",
-		);
-	}
+	scanThemeColor(stripped, findings);
 	if (STYLE_EXTS.has(ext)) scanStylesheet(filename, source, findings, options);
 	else if (ext === ".html" || ext === ".vue" || ext === ".svelte") {
 		for (const block of extractStyleBlocks(source)) {
@@ -567,22 +690,29 @@ export function scanApps(root) {
 	return findings;
 }
 
-export function scanPackFences(root) {
+export function lintFences(source, path = "fence.md") {
 	const findings = [];
 	const fence = /```(css|html|js|jsx)\n([\s\S]*?)```/g;
+	let match = fence.exec(source);
+	while (match) {
+		const lang = match[1];
+		const filename =
+			lang === "css" ? "fragment.css" : lang === "html" ? "fragment.html" : "fragment.jsx";
+		const contentStart = match.index + match[0].indexOf("\n") + 1;
+		const base = lineAt(source, contentStart);
+		for (const finding of lintText(filename, match[2], { fragment: true })) {
+			findings.push({ path, ...finding, line: base + finding.line - 1 });
+		}
+		match = fence.exec(source);
+	}
+	return findings;
+}
+
+export function scanPackFences(root) {
+	const findings = [];
 	for (const rel of PACK_FILES) {
 		const source = readFileSync(join(root, rel), "utf8");
-		let match = fence.exec(source);
-		while (match) {
-			const lang = match[1];
-			const filename =
-				lang === "css" ? "fragment.css" : lang === "html" ? "fragment.html" : "fragment.jsx";
-			for (const finding of lintText(filename, match[2], { fragment: true })) {
-				findings.push({ path: rel, ...finding });
-			}
-			match = fence.exec(source);
-		}
-		fence.lastIndex = 0;
+		findings.push(...lintFences(source, rel));
 	}
 	return findings;
 }

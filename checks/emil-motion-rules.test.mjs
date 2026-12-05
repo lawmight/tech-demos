@@ -5,6 +5,7 @@ import {
 	CURVES,
 	LIMITS,
 	PACK_FILES,
+	lintFences,
 	lintText,
 	scanApps,
 	scanPackFences,
@@ -132,13 +133,58 @@ test("flags each mechanical ban and lets the legal form through", () => {
 	assert.ok(
 		rules("a.html", '<meta name="theme-color" content="#fff">').includes("theme-color-schemes"),
 	);
-	assert.deepEqual(
+	assert.ok(
 		rules(
 			"a.html",
 			'<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff">',
+		).includes("theme-color-schemes"),
+	);
+	assert.deepEqual(
+		rules(
+			"a.html",
+			'<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000">',
 		),
 		[],
 	);
+	assert.ok(
+		rules(
+			"a.html",
+			"<style>@media (prefers-color-scheme: dark) {}</style><meta name=\"theme-color\" content=\"#fff\">",
+		).includes("theme-color-schemes"),
+	);
+
+	assert.deepEqual(css(".a { --button-transition: height 200ms linear; }"), []);
+	assert.deepEqual(css(".a { transition-timing-function: ease-out; }"), ["no-weak-easing"]);
+	assert.deepEqual(css(".a { transition-timing-function: ease-in; }"), ["no-ease-in"]);
+	assert.deepEqual(css(".a { transition: 160ms transform linear; }"), []);
+	assert.deepEqual(css(".a { transition: none; }"), []);
+	assert.deepEqual(css(".a { transition: margin-block-start 200ms linear; }"), ["no-layout-transition"]);
+	assert.deepEqual(css(".a { transition: block-size 200ms linear; }"), ["no-layout-transition"]);
+	assert.ok(css(".a { TRANSITION: TRANSFORM 160ms EASE-IN; }").includes("no-ease-in"));
+	assert.ok(css('.a { content: "}"; transition: all 200ms linear; }').includes("no-transition-all"));
+	assert.deepEqual(
+		css("@media (hover:hover) and (pointer:fine) { .a:hover { color: red; } }"),
+		[],
+	);
+	assert.deepEqual(css("input::placeholder { font-size: 12px; }"), []);
+	assert.deepEqual(css("input:focus { font-size: 14px; }"), ["input-font-size"]);
+	assert.ok(css(".a { scale: 0; }").includes("no-scale-zero"));
+	assert.deepEqual(css(".a { scale: 0.97; }"), []);
+	assert.ok(css(".a { transform: SCALE(0); }").includes("no-scale-zero"));
+	assert.ok(css(".a { transition: transform 160ms cubic-bezier(.4, 0, .2, 1); }").includes("off-list-bezier"));
+	assert.ok(rules("a.jsx", "transition={{ ease: [0.4, 0, 0.2, 1] }}").includes("off-list-bezier"));
+	assert.deepEqual(rules("a.jsx", `transition={{ ease: [${CURVES.easeOut.join(", ")}] }}`), []);
+	assert.ok(rules("a.tsx", '<div className="blur-[24px]" />').includes("blur-cap"));
+	assert.deepEqual(
+		rules("a.tsx", '<div className="transition-[height]" /> /* emil-allow-layout */'),
+		[],
+	);
+});
+
+test("a fence finding uses the markdown line", () => {
+	const findings = lintFences("# title\n\n```css\n.a { transition: all 200ms; }\n```\n");
+	assert.equal(findings[0]?.rule, "no-transition-all");
+	assert.equal(findings[0]?.line, 4);
 });
 
 test("comments do not hide a ban or create one", () => {

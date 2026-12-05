@@ -36,7 +36,7 @@ Name one before you build or approve motion.
 - Moving or morphing on screen uses ease-in-out.
 - Hover and color use `ease`.
 - Constant motion (a marquee, a progress fill, a hold-to-confirm fill) uses `linear`.
-- When none of those fit, use ease-out.
+- When none of those fit, use `var(--ease-out)`.
 
 ```css
 :root {

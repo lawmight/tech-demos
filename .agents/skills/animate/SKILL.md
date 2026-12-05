@@ -38,9 +38,9 @@ Run these in order. Frequency and purpose gate the rest. Curves, duration bands,
 | Programmatic control without a library | WAAPI (`element.animate()`) |
 | Springs, layout animation, exit animation, gesture-driven values | Motion |
 
-CSS animations keep running while the main thread is busy. Use them for predetermined motion. Use JS when the motion has to retarget. If the task needs a toast, a drawer, a command menu, or a dropdown, stop and use `pick-ui-library`.
+CSS animations keep running while the main thread is busy. Use them for predetermined motion. Use JS for gesture-driven values that must carry velocity. If the task needs a toast, a drawer, a command menu, or a dropdown, stop and use `pick-ui-library`.
 
-4. Properties. Prefer `transform`, `opacity`, `clip-path`, and `filter`. The checker rejects a layout property unless that declaration has `emil-allow-layout`. Accordions are the usual case. Popovers scale from the trigger with `transform-origin: var(--transform-origin)`. Modals stay centered. Prefer `translateY(100%)` over a pixel distance. In Motion, animate the `transform` string. The checker rejects `x`, `y`, and `scale` shorthands.
+4. Properties. Prefer `transform`, `opacity`, `clip-path`, and `filter`. The checker rejects a layout property on a CSS `transition` unless that declaration has `emil-allow-layout`. It does not scan `@keyframes` or Motion style props for layout, so keep layout out of those too. Accordions are the usual case. Popovers scale from the trigger with `transform-origin: var(--transform-origin)`. Modals stay centered. Prefer `translateY(100%)` over a pixel distance. In Motion, animate the `transform` string. The checker rejects `x`, `y`, and `scale` shorthands on the Motion props themselves.
 5. Easing and duration come from the standards. Extend tokens the codebase already has. Do not add a second curve system.
 6. Interruption and exit. Transitions retarget. Keyframes restart. Use transitions when the user can fire the interaction twice in a second, and a spring for a gesture. Leave along the path the element entered on. Use slow timing while the user decides, and fast timing for the system's reply.
 7. Reduced motion ships in the same change. Gentler, not zero. Keep opacity and color. Drop travel. The checker rejects `:hover` outside `@media (hover: hover) and (pointer: fine)`.
