@@ -1,6 +1,10 @@
-# The Picker
+---
+ablation_unit: emil-design-pack
+---
 
-The picker's appearance is **not a design decision** — it is this spec. Copy the markup, CSS, and wiring below verbatim; the only values that change per run are the variant names and count. It stays identical across every project so it always reads as harness chrome, never as part of the design being judged. Do not restyle it with the project's tokens, fonts, or colors.
+# The picker
+
+Copy the markup, CSS, and wiring below. The only values that change per run are the variant names and the count. The picker stays identical across projects so it reads as harness chrome. Do not restyle it with the project's tokens, fonts, or colors.
 
 It is a floating dark pill, bottom-center. Dark glass works on top of any page — light or dark — which is why it is not theme-aware.
 
@@ -64,7 +68,7 @@ In a framework, keep the class names and structure; only the rendering syntax ch
 .proto-picker[data-ready] .proto-picker-highlight {
   transition:
     transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
-    width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+    width 250ms cubic-bezier(0.23, 1, 0.32, 1); /* emil-allow-layout */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -83,11 +87,13 @@ In a framework, keep the class names and structure; only the rendering syntax ch
   color: rgba(255, 255, 255, 0.55);
   font: inherit;
   cursor: pointer;
-  transition: color 150ms ease-out;
+  transition: color 150ms ease;
 }
 
-.proto-picker-item:hover {
-  color: rgba(255, 255, 255, 0.85);
+@media (hover: hover) and (pointer: fine) {
+  .proto-picker-item:hover {
+    color: rgba(255, 255, 255, 0.85);
+  }
 }
 
 .proto-picker-item:active {

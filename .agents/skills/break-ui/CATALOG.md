@@ -1,4 +1,8 @@
-# Worst-Case Catalog
+---
+ablation_unit: emil-design-pack
+---
+
+# Worst-case catalog
 
 Realistic values that break UI, grouped by what kind of value the component renders. Use the rows that apply to the fields in your Phase 1 table. Each value is something a real user could produce; the note says what it tends to break.
 
