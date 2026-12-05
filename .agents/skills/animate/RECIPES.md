@@ -1,8 +1,12 @@
-# Animation Recipes
+---
+ablation_unit: emil-design-pack
+---
 
-Ready-to-build implementations for the cases that come up most. Start from the recipe, then adapt — don't rebuild from scratch.
+# Animation recipes
 
-Curves are the `--ease-out`, `--ease-in-out`, and `--ease-drawer` tokens defined in SKILL.md.
+Ready-to-build implementations for the cases that come up most. Start from the recipe, then adapt.
+
+Curves are `--ease-out`, `--ease-in-out`, and `--ease-drawer`. The numbers live in `review-animations/STANDARDS.md` and in `CURVES` inside `checks/emil-motion-rules.mjs`.
 
 ---
 
@@ -20,9 +24,7 @@ Any pressable element. Instant feedback that the interface heard the user.
 }
 ```
 
-`scale()` scales children too — the label and icons come along, which is what makes it read as a physical press.
-
-No hover gating needed here: `:active` is a real press on touch. Gate any `:hover` styling separately.
+`:active` is a real press on touch, so this block does not need the hover media query. Gate any `:hover` styling separately. The checker rejects ungated `:hover`.
 
 ---
 
@@ -158,7 +160,7 @@ When toasts stack and the list reflows, the opacity change has to work against t
 .content {
   overflow: hidden;
   transition:
-    height 200ms var(--ease-out),
+    height 200ms var(--ease-out), /* emil-allow-layout */
     opacity 200ms var(--ease-out);
 }
 ```
@@ -306,7 +308,7 @@ When two states overlap visibly during a transition and no amount of easing or d
 }
 ```
 
-Without blur the eye reads two distinct objects swapping. Blur blends them into one perceived transformation. Keep it under 20px — heavy blur is expensive, especially in Safari.
+Without blur the eye reads two objects swapping. Blur blends them into one transformation. The checker rejects blur above 20px.
 
 ---
 
@@ -321,4 +323,3 @@ element.animate(
 );
 ```
 
-Hardware-accelerated, interruptible, no bundle cost.
