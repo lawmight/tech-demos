@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OTA Demo install</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: sans-serif;
+        background: #10141c;
+        color: #f4f7fb;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      main {
+        width: min(420px, 100%);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+      }
+      p {
+        color: #c5d0de;
+        line-height: 1.45;
+      }
+      a.button {
+        display: block;
+        margin: 20px 0;
+        padding: 14px 16px;
+        background: #7cdbd5;
+        color: #10141c;
+        text-align: center;
+        text-decoration: none;
+        font-weight: 700;
+        border-radius: 10px;
+      }
+      img {
+        width: 220px;
+        height: 220px;
+        background: white;
+        padding: 8px;
+        border-radius: 8px;
+      }
+      code {
+        color: #7cdbd5;
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>OTA Demo</h1>
+      <p>Scan the QR code or tap the button to download the latest signed APK. After the first install, the app checks this same release for newer builds.</p>
+      <a class="button" href="https://github.com/lawmight/tech-demos/releases/download/android-ota/ota-demo.apk">Download APK</a>
+      <p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAcIAAAHCAQAAAABUY/ToAAADfUlEQVR4nO2cTY6jMBCFXw1ILI3UB8hRzNX6SHMDOEpuYJaRQG8WZRtIumfR01EnmVcLKwE+GaTSc/0YjPiaTb++CAIiRYoUKVKkSJGPR1q2FsBs5seG2cysXw9/zcyGH75bkQ9JRpJk2o6vBgQS8dyxOFJDkuSR/PqcIl+MnLO+mJ0WYOoBYG79F3luwRFAlqpvmlPka5Dt9YH4u6PFc0dMp4sR8xvsm+cU+epkuNQAqIXZ6WIcA2nDHecU+cxk0aFAADOAqU8uQUBIMKAhMBuIGdgXJJ/rOUXej8Q+TEZDxPTpUK6KJDk+13OKvB/pOnTV8CiaswBT3wAIC7JUfcecIl+LzDqURaYhRwCIXDwRI/1XUzP/nOBLh0RWy2tZVpryC4D7lXtTIMuvBfIhkUfjZi43m/C4czFrE4DqV/IhkTfkZGZAuJgNyPGzDX5qNY+pEYoi/fjdinwosuZljeuQr2UxNeQYtv5HPQtIh0Re2bZkIXJxB/HBz6ZtuVtQBvmQyJ3tQqERNyE2mXJKxtGPLdIhkVe25fYkFwBXC1pN5ukqJR8S+QkZFtgwdyR5McRzC294xLT6piFMvruoU0wt8sr2NcaSx5cEH8jZWE36FQ+JvLW8TqUSD9UhL1mlRK21TOQn5v0yQ7gYIwFDSLDItWU+kZAvcWto/zqnyFckyyZFMwCruQ75Fsa0mtkpL2jA3JZF7hmfU+Q9yEOv45C97/plu65HqBc/13OKvDeZJWjuWDL61YrwdMTke/JXs8GHn71bkY9F7ouKHjBvbY7DBpBNlhRTizxaqVPnvoYfG0t/lUy5S+aypL69yFvL9aFdULSVi4r61G6a4iGRH1ipMdamfAK2+Hl3AnUzo3RI5MFudGjbmM+yKcRrjKk0XuVDIj8kV7NhNvPmxnsPYOpXc+GZesCsB2xQv0zkjfFoW9TsORiAup+6FIkUD4m8JbfvfvC9b8j3frXSo8/VaR/iWd/9EHll+T3XOALA/AaLqTcAXWmLhQSL6Q2epk0nQv0ykUfbr2AeSZfNHsf6kFveq6a1TORfyMk6IqbVEM9m/vGPMdSeK+oLHw9xtyIfgPzg2zG9AWFpDWgWAzoinltYZH6J+p/nFPla5KE+tGuVHcvWLG/Bxnqx1jKRxdyHsu0/9HH9lv32eqJ8SOTeTN84FylSpEiRIkX+5+QfeWpOC7VSvFIAAAAASUVORK5CYII=" alt="QR code for the OTA Demo APK" /></p>
+      <p>APK: <code>https://github.com/lawmight/tech-demos/releases/download/android-ota/ota-demo.apk</code></p>
+      <p>Manifest: <code>https://github.com/lawmight/tech-demos/releases/download/android-ota/version.json</code></p>
+    </main>
+  </body>
+</html>
