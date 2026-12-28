@@ -24,7 +24,7 @@ Native Kotlin and Gradle. No Expo, no JS bundle, no Metro. That is the fastest C
 
 Signing reads a GitHub Actions secret. The repo is public, so the keystore is not committed.
 
-`bun install && bun run dev` serves the install page. `bun test` runs the version-compare unit tests.
+`bun install && bun run dev` serves the install page. `bun run test` runs the version-compare unit tests.
 
 ## Done when
 

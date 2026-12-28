@@ -8,12 +8,11 @@ sha="${4:?}"
 apk_url="${5:?}"
 built_at="${6:?}"
 
-cat > "$out" <<EOF
-{
-  "versionCode": ${version_code},
-  "versionName": "${version_name}",
-  "sha": "${sha}",
-  "apkUrl": "${apk_url}",
-  "built_at": "${built_at}"
-}
-EOF
+jq -n \
+  --argjson version_code "$version_code" \
+  --arg version_name "$version_name" \
+  --arg sha "$sha" \
+  --arg apk_url "$apk_url" \
+  --arg built_at "$built_at" \
+  '{versionCode: $version_code, versionName: $version_name, sha: $sha, apkUrl: $apk_url, built_at: $built_at}' \
+  > "$out"

@@ -14,4 +14,4 @@ Bun.serve({
   },
 });
 
-console.log(`OTA install page: http://0.0.0.0:${port}`);
+console.log(`OTA install page: http://127.0.0.1:${port} (use this machine's LAN IP from the phone)`);

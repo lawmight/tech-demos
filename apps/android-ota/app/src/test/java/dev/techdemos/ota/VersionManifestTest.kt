@@ -38,4 +38,19 @@ class VersionManifestTest {
         assertFalse(isNewer(localVersionCode = 12, remote = remote))
         assertFalse(isNewer(localVersionCode = 13, remote = remote))
     }
+
+    @Test
+    fun parseDecodesJsonEscapesInStrings() {
+        val json = """
+            {
+              "versionCode": 3,
+              "versionName": "1.0.3",
+              "sha": "abc",
+              "apkUrl": "https://example.test/ota\u002ddemo.apk",
+              "built_at": "2026-12-28T23:00:00Z"
+            }
+        """.trimIndent()
+        val manifest = parseVersionManifest(json)
+        assertEquals("https://example.test/ota-demo.apk", manifest.apkUrl)
+    }
 }

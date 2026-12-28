@@ -1,9 +1,12 @@
 package dev.techdemos.ota
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -11,12 +14,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusView: TextView
     private lateinit var checkButton: Button
     private var pendingApk: File? = null
-    private var busy = false
     private var installPrompted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        val root = findViewById<View>(R.id.root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         findViewById<TextView>(R.id.versionCode).text = "versionCode ${BuildConfig.VERSION_CODE}"
         findViewById<TextView>(R.id.versionName).text = "versionName ${BuildConfig.VERSION_NAME}"
@@ -40,8 +48,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkForUpdates() {
-        if (busy) return
-        busy = true
+        if (!UpdateGate.tryBegin()) {
+            statusView.text = "Update already in progress"
+            return
+        }
         checkButton.isEnabled = false
         statusView.text = "Checking ${BuildConfig.UPDATE_MANIFEST_URL}"
         thread {
@@ -49,29 +59,47 @@ class MainActivity : AppCompatActivity() {
                 val remote = UpdateClient.fetchManifest(BuildConfig.UPDATE_MANIFEST_URL)
                 if (!isNewer(BuildConfig.VERSION_CODE, remote)) {
                     runOnUiThread {
-                        statusView.text = "Up to date. Remote versionCode ${remote.versionCode}."
+                        if (!isDestroyed) {
+                            statusView.text = "Up to date. Remote versionCode ${remote.versionCode}."
+                        }
                         finishCheck()
                     }
                     return@thread
                 }
+                ApkGuard.requireAllowedUrl(remote.apkUrl, BuildConfig.ALLOW_CLEARTEXT)
                 runOnUiThread {
-                    statusView.text = "Found versionCode ${remote.versionCode}. Downloading."
-                }
-                val apk = File(cacheDir, "update.apk")
-                UpdateClient.downloadApk(remote.apkUrl, apk) { percent ->
-                    runOnUiThread {
-                        statusView.text = "Downloading versionCode ${remote.versionCode}: $percent%"
+                    if (!isDestroyed) {
+                        statusView.text = "Found versionCode ${remote.versionCode}. Downloading."
                     }
                 }
-                pendingApk = apk
+                val partial = File(cacheDir, "update.apk.part")
+                val apk = File(cacheDir, "update.apk")
+                UpdateClient.downloadApk(remote.apkUrl, partial) { percent ->
+                    runOnUiThread {
+                        if (!isDestroyed) {
+                            statusView.text = "Downloading versionCode ${remote.versionCode}: $percent%"
+                        }
+                    }
+                }
+                ApkGuard.requireSameApp(this, partial)
+                if (apk.exists()) apk.delete()
+                if (!partial.renameTo(apk)) {
+                    throw IllegalStateException("Could not store the downloaded APK")
+                }
                 runOnUiThread {
-                    statusView.text = "Downloaded versionCode ${remote.versionCode}. Install when prompted."
+                    pendingApk = apk
+                    installPrompted = false
+                    if (!isDestroyed) {
+                        statusView.text = "Downloaded versionCode ${remote.versionCode}. Install when prompted."
+                        offerInstall(apk)
+                    }
                     finishCheck()
-                    offerInstall(apk)
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    statusView.text = "Update check failed: ${error.message}"
+                    if (!isDestroyed) {
+                        statusView.text = "Update check failed: ${error.message}"
+                    }
                     finishCheck()
                 }
             }
@@ -79,6 +107,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun offerInstall(apk: File) {
+        if (installPrompted) return
         if (!ApkInstaller.canInstall(this)) {
             statusView.text = "Allow installs from this app, then return here."
             ApkInstaller.requestInstallPermission(this)
@@ -89,7 +118,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun finishCheck() {
-        busy = false
-        checkButton.isEnabled = true
+        UpdateGate.end()
+        if (!isDestroyed) {
+            checkButton.isEnabled = true
+        }
     }
 }

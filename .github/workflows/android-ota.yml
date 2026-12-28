@@ -13,7 +13,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: android-ota-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -23,6 +27,8 @@ jobs:
         working-directory: apps/android-ota
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -36,6 +42,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -61,12 +69,15 @@ jobs:
 
   build:
     needs: test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: apps/android-ota
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -105,10 +116,9 @@ jobs:
           VERSION_NAME: 1.0.${{ github.run_number }}
           GIT_SHA: ${{ github.sha }}
         run: |
-          built_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           bash scripts/write-version-json.sh dist/version.json "$VERSION_CODE" "$VERSION_NAME" "$GIT_SHA" \
             "https://github.com/lawmight/tech-demos/releases/download/android-ota/ota-demo.apk" \
-            "$built_at"
+            "$BUILT_AT"
           cp web/index.html dist/index.html
           cp web/qr.png dist/qr.png
       - uses: actions/upload-artifact@v4
@@ -120,8 +130,15 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: android-ota-publish
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: release-apk
@@ -129,4 +146,5 @@ jobs:
       - name: Publish rolling release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ github.run_number }}
         run: bash apps/android-ota/scripts/publish-release.sh dist/ota-demo.apk dist/version.json dist/index.html dist/qr.png

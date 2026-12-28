@@ -26,12 +26,26 @@ export UPDATE_MANIFEST_URL="http://10.0.2.2:8765/version.json"
 export GIT_SHA="${GIT_SHA:-emulator}"
 export BUILT_AT="${BUILT_AT:-emulator}"
 
+server_pid=""
+record_pid=""
+cleanup() {
+  if [ -n "$record_pid" ]; then
+    kill "$record_pid" >/dev/null 2>&1 || true
+  fi
+  if [ -n "$server_pid" ]; then
+    kill "$server_pid" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
+
 build_apk() {
   local code="$1"
   local dest="$2"
   (
     cd "$root"
-    VERSION_CODE="$code" VERSION_NAME="1.0.$code" ./gradlew assembleRelease --quiet
+    ./gradlew --no-daemon assembleRelease --quiet \
+      -PVERSION_CODE="$code" \
+      -PVERSION_NAME="1.0.$code"
   )
   cp "$root/app/build/outputs/apk/release/app-release.apk" "$dest"
 }
@@ -49,7 +63,6 @@ cp "$apk_n1" "$serve/ota-demo.apk"
 
 bun "$root/scripts/serve-dir.ts" "$serve" 8765 >"$out/http.log" 2>&1 &
 server_pid=$!
-trap 'kill "$server_pid" >/dev/null 2>&1 || true' EXIT
 
 adb uninstall dev.techdemos.ota >/dev/null 2>&1 || true
 adb install -r "$apk_n"
@@ -68,7 +81,7 @@ saw_prompt=0
 while [ "$SECONDS" -lt "$deadline" ]; do
   adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
   adb pull /sdcard/window_dump.xml "$out/window_dump.xml" >/dev/null
-  if grep -Eqi 'Do you want to update this app|Do you want to install|packageinstaller' "$out/window_dump.xml"; then
+  if grep -Eq 'package="com.android.packageinstaller"|Do you want to update this app|Do you want to install' "$out/window_dump.xml"; then
     saw_prompt=1
     break
   fi
@@ -79,6 +92,7 @@ adb exec-out screencap -p > "$out/02-install-prompt.png"
 sleep 3
 
 kill "$record_pid" >/dev/null 2>&1 || true
+record_pid=""
 sleep 1
 adb pull /sdcard/update-loop.mp4 "$out/update-loop.mp4" >/dev/null
 

@@ -34,6 +34,7 @@ android {
         buildConfigField("String", "GIT_SHA", "\"$otaSha\"")
         buildConfigField("String", "BUILT_AT", "\"$otaBuiltAt\"")
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$otaManifestUrl\"")
+        buildConfigField("boolean", "ALLOW_CLEARTEXT", allowCleartext)
         manifestPlaceholders["usesCleartextTraffic"] = allowCleartext
     }
 

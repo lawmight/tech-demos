@@ -19,7 +19,7 @@ Stable URLs, once `main` has published a release:
 - APK: `https://github.com/lawmight/tech-demos/releases/download/android-ota/ota-demo.apk`
 - Manifest: `https://github.com/lawmight/tech-demos/releases/download/android-ota/version.json`
 
-GitHub serves the HTML file as a download. Open the downloaded file, or use the APK URL directly.
+GitHub serves the HTML file as a download. The QR code is embedded in that file, so the downloaded page still shows it. You can also open the APK URL directly.
 
 ## How the loop works
 
@@ -29,11 +29,11 @@ GitHub serves the HTML file as a download. Open the downloaded file, or use the 
 4. The installed app fetches `version.json` on launch and from **Check for updates**.
 5. If the remote `versionCode` is higher, the app downloads the APK and opens the system installer. You tap **Install** once.
 
-The four signing secrets are `ANDROID_OTA_KEYSTORE_BASE64`, `ANDROID_OTA_KEYSTORE_PASSWORD`, `ANDROID_OTA_KEY_ALIAS`, and `ANDROID_OTA_KEY_PASSWORD`. The keystore is not in this public repo.
+The four signing secrets are `ANDROID_OTA_KEYSTORE_BASE64`, `ANDROID_OTA_KEYSTORE_PASSWORD`, `ANDROID_OTA_KEY_ALIAS`, and `ANDROID_OTA_KEY_PASSWORD`. The keystore is not in this public repo. Pull request jobs do not receive those secrets. The signed `build` job runs on a push to `main` and on `workflow_dispatch`.
 
 ## Push to APK ready
 
-The first PR CI run did not publish a signed APK. The four signing secrets were missing, so the `build` job stopped before Gradle ran.
+The first PR CI run did not publish a signed APK. Pull request jobs do not sign, and the four signing secrets were missing.
 
 From that run, [android-ota 52408574717](https://github.com/lawmight/tech-demos/actions/runs/52408574717):
 

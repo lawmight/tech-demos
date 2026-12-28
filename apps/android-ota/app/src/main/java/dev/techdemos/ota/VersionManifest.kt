@@ -97,15 +97,28 @@ private fun readString(text: String, start: Int): Read<String> {
             '"' -> return Read(out.toString(), i + 1)
             '\\' -> {
                 if (i + 1 >= text.length) throw IllegalArgumentException("unterminated escape")
-                out.append(
-                    when (val escaped = text[i + 1]) {
-                        '"', '\\', '/' -> escaped
-                        'n' -> '\n'
-                        't' -> '\t'
-                        else -> escaped
-                    },
-                )
-                i += 2
+                val escaped = text[i + 1]
+                if (escaped == 'u') {
+                    if (i + 5 >= text.length) throw IllegalArgumentException("unterminated unicode escape")
+                    val hex = text.substring(i + 2, i + 6)
+                    val code = hex.toIntOrNull(16)
+                        ?: throw IllegalArgumentException("invalid unicode escape")
+                    out.append(code.toChar())
+                    i += 6
+                } else {
+                    out.append(
+                        when (escaped) {
+                            '"', '\\', '/' -> escaped
+                            'b' -> '\b'
+                            'f' -> '\u000C'
+                            'n' -> '\n'
+                            'r' -> '\r'
+                            't' -> '\t'
+                            else -> throw IllegalArgumentException("invalid escape")
+                        },
+                    )
+                    i += 2
+                }
             }
             else -> {
                 out.append(c)
