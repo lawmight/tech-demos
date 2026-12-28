@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OTA Demo install</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: sans-serif;
+        background: #10141c;
+        color: #f4f7fb;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      main {
+        width: min(420px, 100%);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+      }
+      p {
+        color: #c5d0de;
+        line-height: 1.45;
+      }
+      a.button {
+        display: block;
+        margin: 20px 0;
+        padding: 14px 16px;
+        background: #7cdbd5;
+        color: #10141c;
+        text-align: center;
+        text-decoration: none;
+        font-weight: 700;
+        border-radius: 10px;
+      }
+      img {
+        width: 220px;
+        height: 220px;
+        background: white;
+        padding: 8px;
+        border-radius: 8px;
+      }
+      code {
+        color: #7cdbd5;
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>OTA Demo</h1>
+      <p>Scan the QR code or tap the button to download the latest signed APK. After the first install, the app checks this same release for newer builds.</p>
+      <a class="button" href="https://github.com/lawmight/tech-demos/releases/download/android-ota/ota-demo.apk">Download APK</a>
+      <p><img src="qr.png" alt="QR code for the OTA Demo APK" /></p>
+      <p>APK: <code>https://github.com/lawmight/tech-demos/releases/download/android-ota/ota-demo.apk</code></p>
+      <p>Manifest: <code>https://github.com/lawmight/tech-demos/releases/download/android-ota/version.json</code></p>
+    </main>
+  </body>
+</html>
