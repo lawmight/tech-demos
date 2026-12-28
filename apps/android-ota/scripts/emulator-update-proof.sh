@@ -73,7 +73,6 @@ record_pid=$!
 sleep 1
 
 adb shell am start -n dev.techdemos.ota/.MainActivity
-sleep 1
 adb exec-out screencap -p > "$out/01-build-n.png"
 
 deadline=$((SECONDS + 40))

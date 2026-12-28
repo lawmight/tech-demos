@@ -89,11 +89,18 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     pendingApk = apk
                     installPrompted = false
-                    if (!isDestroyed) {
-                        statusView.text = "Downloaded versionCode ${remote.versionCode}. Install when prompted."
-                        offerInstall(apk)
+                    try {
+                        if (!isDestroyed) {
+                            statusView.text = "Downloaded versionCode ${remote.versionCode}. Install when prompted."
+                            offerInstall(apk)
+                        }
+                    } catch (error: Exception) {
+                        if (!isDestroyed) {
+                            statusView.text = "Update check failed: ${error.message}"
+                        }
+                    } finally {
+                        finishCheck()
                     }
-                    finishCheck()
                 }
             } catch (error: Exception) {
                 runOnUiThread {

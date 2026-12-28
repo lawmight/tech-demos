@@ -35,10 +35,11 @@ The four signing secrets are `ANDROID_OTA_KEYSTORE_BASE64`, `ANDROID_OTA_KEYSTOR
 
 The first PR CI run did not publish a signed APK. Pull request jobs do not sign, and the four signing secrets were missing.
 
-From that run, [android-ota 52408574717](https://github.com/lawmight/tech-demos/actions/runs/52408574717):
+From the green PR run [android-ota 52410484941](https://github.com/lawmight/tech-demos/actions/runs/52410484941):
 
-- `test` finished in 74 seconds.
-- `emulator` finished in 3 minutes 45 seconds. That job built two APKs and reached the system update prompt.
+- `test` finished in 1 minute 24 seconds.
+- `emulator` finished in 3 minutes 29 seconds. That job built versionCode 1 and versionCode 2, then reached the system update prompt.
+- The whole workflow finished in 5 minutes 6 seconds. `build` and `publish` were skipped on the pull request.
 
 After the secrets exist, measure push-to-APK-ready as the `build` job plus the `publish` job on the first green `main` run. Gradle assemble is the limiter. Queue time sits outside that measurement.
 
