@@ -54,29 +54,29 @@ trap 'kill "$server_pid" >/dev/null 2>&1 || true' EXIT
 adb uninstall dev.techdemos.ota >/dev/null 2>&1 || true
 adb install -r "$apk_n"
 adb shell appops set dev.techdemos.ota REQUEST_INSTALL_PACKAGES allow
-adb shell am start -n dev.techdemos.ota/.MainActivity
-sleep 2
-adb exec-out screencap -p > "$out/01-build-n.png"
 
 adb shell screenrecord --time-limit 45 /sdcard/update-loop.mp4 >/dev/null 2>&1 &
 record_pid=$!
+sleep 1
+
+adb shell am start -n dev.techdemos.ota/.MainActivity
+sleep 1
+adb exec-out screencap -p > "$out/01-build-n.png"
 
 deadline=$((SECONDS + 40))
 saw_prompt=0
 while [ "$SECONDS" -lt "$deadline" ]; do
   adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
   adb pull /sdcard/window_dump.xml "$out/window_dump.xml" >/dev/null
-  if grep -Eqi 'Install|Update|Package installer|Do you want to install' "$out/window_dump.xml"; then
+  if grep -Eqi 'Do you want to update this app|Do you want to install|packageinstaller' "$out/window_dump.xml"; then
     saw_prompt=1
     break
   fi
-  sleep 2
+  sleep 1
 done
 
-adb exec-out screencap -p > "$out/02-update-or-prompt.png"
-adb shell am start -n dev.techdemos.ota/.MainActivity >/dev/null 2>&1 || true
-sleep 1
-adb exec-out screencap -p > "$out/03-after-check.png"
+adb exec-out screencap -p > "$out/02-install-prompt.png"
+sleep 3
 
 kill "$record_pid" >/dev/null 2>&1 || true
 sleep 1
